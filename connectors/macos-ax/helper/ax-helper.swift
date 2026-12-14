@@ -280,17 +280,20 @@ func main() {
     let intervalSeconds = Double(max(1, options.intervalMs)) / 1_000.0
     var nextTickAt = ProcessInfo.processInfo.systemUptime
     while true {
-      let remainingSeconds = nextTickAt - ProcessInfo.processInfo.systemUptime
-      if remainingSeconds > 0 {
-        RunLoop.current.run(until: Date(timeIntervalSinceNow: remainingSeconds))
-      }
-      availability.refreshScreenLock()
-      if availability.isAvailable {
-        emitJSON(buildSnapshot(options: options))
-        emitted += 1
-        if let count = options.count, emitted >= count {
-          break
+      // Drain AppKit and JSON serialization temporaries after each tick, including lifecycle events.
+      autoreleasepool {
+        let remainingSeconds = nextTickAt - ProcessInfo.processInfo.systemUptime
+        if remainingSeconds > 0 {
+          RunLoop.current.run(until: Date(timeIntervalSinceNow: remainingSeconds))
         }
+        availability.refreshScreenLock()
+        if availability.isAvailable {
+          emitJSON(buildSnapshot(options: options))
+          emitted += 1
+        }
+      }
+      if let count = options.count, emitted >= count {
+        break
       }
       nextTickAt += intervalSeconds
       let emittedAt = ProcessInfo.processInfo.systemUptime
