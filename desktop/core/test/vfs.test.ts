@@ -539,6 +539,58 @@ describe("D1 VFS", () => {
     });
   });
 
+  test("scans report the first admitted path for case and Unicode aliases, including cached files", async () => {
+    mkdirSync(join(filesRoot, "Notes"));
+    writeFileSync(join(filesRoot, "Notes/a.md"), "first");
+    writeFileSync(join(filesRoot, "Notes/b.md"), "second");
+    // Explicit roots let us probe aliases even on case-insensitive filesystems.
+    const roots = ["notes/other.md", "Notes/b.md", "Notes/a.md", "Notes/ｂ.md"];
+    const warnings: string[] = [];
+    const onWarning = (message: string) => warnings.push(message);
+    const first = await scanD1Files(filesRoot, { roots, onWarning });
+    expect([...first.keys()]).toEqual(["Notes/a.md", "Notes/b.md"]);
+    expect(warnings).toEqual([
+      'Ignoring D1 path "Notes/ｂ.md" because it collides with "Notes/b.md"',
+      'Ignoring D1 path "notes/other.md" because it collides with "Notes/a.md"',
+    ]);
+
+    const cachedWarnings: string[] = [];
+    const cached = await scanD1Files(filesRoot, {
+      roots,
+      previous: first,
+      onWarning: (message) => cachedWarnings.push(message),
+    });
+    expect(cached).toEqual(first);
+    expect(cachedWarnings).toEqual(warnings);
+  });
+
+  test("scans register a directory before its children and forget it on the next scan", async () => {
+    mkdirSync(join(filesRoot, "Notes"));
+    writeFileSync(join(filesRoot, "Notes/a.md"), "first");
+    const warnings: string[] = [];
+    const onWarning = (message: string) => warnings.push(message);
+    await scanD1Files(filesRoot, { roots: ["Notes", "notes"], onWarning });
+    expect(warnings).toEqual(['Ignoring D1 path "notes" because it collides with "Notes"']);
+
+    renameSync(join(filesRoot, "Notes"), join(filesRoot, "temporary"));
+    renameSync(join(filesRoot, "temporary"), join(filesRoot, "notes"));
+    const next = await scanD1Files(filesRoot, { onWarning });
+    expect([...next.keys()]).toEqual(["notes/a.md"]);
+    expect(warnings).toHaveLength(1);
+  });
+
+  test("a missing scan root does not reserve the spelling of its parents", async () => {
+    mkdirSync(join(filesRoot, "notes"));
+    writeFileSync(join(filesRoot, "notes/ok.md"), "ok");
+    const warnings: string[] = [];
+    const files = await scanD1Files(filesRoot, {
+      roots: ["Notes/missing.md", "notes/ok.md"],
+      onWarning: (message) => warnings.push(message),
+    });
+    expect([...files.keys()]).toEqual(["notes/ok.md"]);
+    expect(warnings).toEqual([]);
+  });
+
   test("metadata-first scans do not reread unchanged files", async () => {
     writeFileSync(join(filesRoot, "unchanged.bin"), Buffer.from([1, 2, 3]));
     writeFileSync(join(filesRoot, "changed.md"), "before");

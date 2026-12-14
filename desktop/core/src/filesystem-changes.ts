@@ -7,8 +7,8 @@ import type { ContentBlobRef } from "@lamarck/system/protocol";
 import { ContentBlobStore } from "./blob-store";
 import {
   assertSafeD1Parents,
-  d1PathsConflict,
   isReservedD1Path,
+  portablePathSegmentKey,
   validateD1Path,
 } from "@lamarck/system/internal/vfs";
 import type { D1ObserverFile, D1RecordedChange } from "./d1-observer-state";
@@ -35,6 +35,43 @@ export interface FileChangePayload {
   changesSummary?: { count: number; commonRoot: string | null; digest: string };
 }
 
+interface AdmittedSegment {
+  readonly spelling: string;
+  readonly firstPath: string;
+  readonly children: Map<string, AdmittedSegment>;
+}
+
+// Index each directory's spellings for one scan. The first path through a
+// segment is the same witness that a linear search with d1PathsConflict returns.
+class AdmittedPathIndex {
+  private readonly root = new Map<string, AdmittedSegment>();
+
+  findConflict(path: string): string | undefined {
+    let children = this.root;
+    for (const segment of path.split("/")) {
+      const entry = children.get(portablePathSegmentKey(segment));
+      if (!entry) return undefined;
+      if (entry.spelling !== segment) return entry.firstPath;
+      children = entry.children;
+    }
+    return undefined;
+  }
+
+  // A failed or deferred read must not reserve even a parent spelling.
+  add(path: string): void {
+    let children = this.root;
+    for (const segment of path.split("/")) {
+      const key = portablePathSegmentKey(segment);
+      let entry = children.get(key);
+      if (!entry) {
+        entry = { spelling: segment, firstPath: path, children: new Map() };
+        children.set(key, entry);
+      }
+      children = entry.children;
+    }
+  }
+}
+
 export async function scanD1Files(
   filesRoot: string,
   options: {
@@ -48,7 +85,7 @@ export async function scanD1Files(
   } = {},
 ): Promise<Map<string, D1FileSnapshot>> {
   const snapshots = new Map<string, D1FileSnapshot>();
-  const admittedPaths: string[] = [];
+  const admittedPaths = new AdmittedPathIndex();
 
   const visitDirectory = async (relativeDirectory: string): Promise<void> => {
     options.signal?.throwIfAborted();
@@ -76,7 +113,7 @@ export async function scanD1Files(
       options.onWarning?.(`Ignoring unsupported D1 path ${JSON.stringify(path)}: ${errorMessage(error)}`);
       return;
     }
-    const collision = admittedPaths.find((candidate) => d1PathsConflict(candidate, path));
+    const collision = admittedPaths.findConflict(path);
     if (collision) {
       options.onWarning?.(`Ignoring D1 path ${JSON.stringify(path)} because it collides with ${JSON.stringify(collision)}`);
       return;
@@ -97,7 +134,7 @@ export async function scanD1Files(
     }
 
     if (info.isDirectory()) {
-      admittedPaths.push(path);
+      admittedPaths.add(path);
       await visitDirectory(path);
       return;
     }
@@ -121,7 +158,7 @@ export async function scanD1Files(
       && previous.statFingerprint === fingerprint
       && BigInt(previous.byteLength) === info.size
     ) {
-      admittedPaths.push(path);
+      admittedPaths.add(path);
       snapshots.set(path, previous);
       return;
     }
@@ -129,7 +166,7 @@ export async function scanD1Files(
     try {
       options.onRead?.(path);
       const snapshot = await readStableD1File(filesRoot, path, options.signal);
-      admittedPaths.push(path);
+      admittedPaths.add(path);
       snapshots.set(path, snapshot);
     } catch (error) {
       options.onWarning?.(`Deferring unstable or unsupported D1 file ${JSON.stringify(path)}: ${errorMessage(error)}`);
