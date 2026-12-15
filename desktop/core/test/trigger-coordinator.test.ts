@@ -34,6 +34,29 @@ afterEach(async () => { await coordinator.close(); engine.close(); if (db.isOpen
 const append = (value = 42, type = 'test.event') => engine.writeEvent(principal, { type, startedAt: 1, payload: { value } });
 const drain = async (count: number) => { for (let i = 0; i < count; i++) { await coordinator.tick(); await new Promise(resolve => setImmediate(resolve)); } };
 
+test('an empty tick skips discovery but explicit target queries and new rules still work', async () => {
+  const list = vi.spyOn(targets, 'list');
+  await coordinator.tick();
+  expect(list).not.toHaveBeenCalled();
+  expect(await coordinator.catalog()).toEqual(catalog);
+  expect(list).toHaveBeenCalledOnce();
+  await coordinator.create(config);
+  append();
+  await drain(1);
+  expect(delivered).toHaveLength(1);
+});
+test('disabled rules skip discovery and retain pending work until re-enabled', async () => {
+  const record = await coordinator.create({ ...config, condition: { kind: 'schedule', cron: '0 * * * *', timezone: 'UTC' } });
+  const queued = store.insertRun(record, { kind: 'schedule', scheduledAt: now }, 'automatic', null, 'queued', now);
+  await coordinator.enable(record.id, false);
+  const list = vi.spyOn(targets, 'list');
+  await coordinator.tick();
+  expect(list).not.toHaveBeenCalled();
+  expect(store.run(queued.id).status).toBe('pending');
+  await coordinator.enable(record.id, true);
+  await drain(1);
+  expect(store.run(queued.id).status).toBe('success');
+});
 test('durably admits original D0 envelopes, logically deduplicates SQL joins and resumes consumption after reopen', async () => {
   append(0); const record = await coordinator.create(config); const eventId = append(7); append(8, 'other.event');
   await drain(2);

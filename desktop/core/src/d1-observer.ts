@@ -19,7 +19,7 @@ import { BACKGROUND_GUARD_DEADLINE_MS, type RemoteGuard } from "./remote-guard";
 import type { JsonValue } from "./json";
 
 const COALESCE_MS = 120;
-const POLL_MS = 2_000;
+const POLL_MS = 5_000;
 
 export class D1Observer {
   private watcher: FSWatcher | null = null;

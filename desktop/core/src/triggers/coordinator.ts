@@ -108,7 +108,8 @@ export class TriggerCoordinator {
   }
   tick(): Promise<void> { return this.ticking ??= this.evaluate().finally(() => { this.ticking = null; }); }
   private async evaluate(): Promise<void> {
-    if (this.stopping) return;
+    // Pending runs also require an enabled rule. Read current settings after discovery as before.
+    if (this.stopping || !this.store.hasEnabledTrigger()) return;
     const targets = await this.catalog();
     for (const record of this.store.list()) {
       if (this.stopping || !record.settings.enabled) continue;

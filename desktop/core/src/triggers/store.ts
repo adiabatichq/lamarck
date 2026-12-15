@@ -70,6 +70,9 @@ CREATE INDEX idx_trigger_runs_pending ON trigger_runs(status, created_at, id);
 /** Private storage primitives. Dispatch/lifecycle policy belongs to the coordinator. */
 export class TriggerStore {
   constructor(private db: DatabaseSync) {}
+  hasEnabledTrigger(): boolean {
+    return this.db.prepare("SELECT 1 FROM triggers WHERE json_extract(settings_json, '$.enabled') = 1 LIMIT 1").get() !== undefined;
+  }
   list(): TriggerRecord[] { return this.db.prepare('SELECT * FROM triggers ORDER BY created_at, id').all().map(decodeTrigger); }
   get(id: string): TriggerRecord {
     const row = this.db.prepare('SELECT * FROM triggers WHERE id = ?').get(id);
