@@ -1,21 +1,24 @@
 <p align="center">
-  <img src="desktop/shell/assets/lamarck-app-icon.png" width="96" alt="">
+  <img src="assets/lamarck-digital-twin.png" width="100%" alt="Lamarck — An open-source digital twin of your life. Software for human evolution.">
 </p>
 
-<h1 align="center">Lamarck</h1>
+<p align="center">
+  <strong>Build apps, automations, and agents on top of yourself.</strong>
+</p>
 
 <p align="center">
-  <strong>An open-source, local-first digital twin of your life.</strong><br>
-  Build apps, automations, and agents on top of yourself.
+  <a href="https://lamarck.ai/"><img height="24" alt="Website: lamarck.ai" src="https://img.shields.io/badge/site-lamarck.ai-c7501a?style=for-the-badge&amp;labelColor=30363b"></a>
+  <a href="https://discord.gg/CPQt6UDqZX"><img height="24" alt="Join the Lamarck Discord" src="https://img.shields.io/badge/discord-join%20us-5865f2?style=for-the-badge&amp;labelColor=30363b&amp;logo=discord&amp;logoColor=white"></a>
+  <a href="https://lamarck.ai/download/macos/"><img height="24" alt="Status: Alpha" src="https://img.shields.io/badge/status-alpha-38815d?style=for-the-badge&amp;labelColor=30363b"></a>
+  <img height="24" alt="Data: Local-first" src="https://img.shields.io/badge/data-local--first-226e88?style=for-the-badge&amp;labelColor=30363b">
+  <a href="LICENSE"><img height="24" alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-f2c14e?style=for-the-badge&amp;labelColor=30363b"></a>
 </p>
 
 <p align="center">
   <a href="https://lamarck.ai/download/macos/"><strong>Download for macOS</strong></a>
   · <a href="#quick-start"><strong>Install skills</strong></a>
-  · <a href="#run-lamarck-from-source">Build from source</a>
-  · <a href="https://lamarck.ai/">Website</a>
+  · <a href="#run-lamarck-from-source">Build&nbsp;from&nbsp;source</a>
   · <a href="https://lamarck.ai/docs/">Docs</a>
-  · <a href="https://discord.gg/CPQt6UDqZX">Discord</a>
 </p>
 
 ## Why Lamarck
