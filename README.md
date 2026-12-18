@@ -26,9 +26,11 @@
 **What do your best days have in common?** The clues might be months apart,
 scattered across your notes, sleep records, and work history.
 
-Lamarck brings the sources you choose into one local timeline. From that
-history, you build a **digital twin** — a model of your habits, goals, and
-routines that you can revise as you learn more about yourself.
+A **personal digital twin** is an evolving model of who you are, how you
+live, and who you want to become.
+
+Lamarck helps you build one from your own history. It brings the sources
+you choose into one local timeline so you can spot patterns across them.
 
 Suppose you notice you do your best work on mornings you leave unscheduled.
 You could build a planner that keeps those hours free, then look back a month
